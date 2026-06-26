@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>냉장고 파먹기 플래너</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&display=swap');
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE6;
+    --green: #2D6A4F;
+    --green-light: #52B788;
+    --green-pale: #D8F3DC;
+    --accent: #E76F51;
+    --text: #1A1A1A;
+    --text-soft: #5C5C5C;
+    --border: #DDD8CE;
+    --radius: 16px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--green);
+    padding: 28px 24px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .header-emoji { font-size: 48px; display: block; margin-bottom: 8px; }
+  header h1 {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 26px;
+    color: #fff;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  header p {
+    color: rgba(255,255,255,0.7);
+    font-size: 13px;
+    margin-top: 6px;
+  }
+
+  /* ── STEP INDICATOR ── */
+  .steps {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    overflow-x: auto;
+  }
+  .step-item {
+    flex: 1;
+    padding: 14px 8px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-soft);
+    border-bottom: 3px solid transparent;
+    transition: all .2s;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .step-item.active {
+    color: var(--green);
+    border-bottom-color: var(--green);
+    font-weight: 700;
+  }
+  .step-item.done { color: var(--green-light); }
+  .step-dot {
+    display: block;
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    display: none;
+    padding: 20px 16px 100px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .section.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── INPUTS ── */
+  label { display: block; font-size: 13px; color: var(--text-soft); margin-bottom: 6px; font-weight: 500; }
+  textarea, input[type=text], input[type=number], select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    transition: border-color .2s;
+    outline: none;
+    appearance: none;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--green-light); }
+  textarea { resize: vertical; min-height: 90px; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* toggle chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 14px;
+    border-radius: 99px;
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .chip.selected {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--radius);
+    border: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-primary {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #245A41; }
+  .btn-primary:disabled { background: #A0C4AD; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+
+  /* ── STICKY BOTTOM ── */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(247,245,240,0.95);
+    backdrop-filter: blur(10px);
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .bottom-inner { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; }
+  .bottom-bar .btn { flex: 1; }
+
+  /* ── RESULT AREA ── */
+  #result-area {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 20px;
+    margin-bottom: 16px;
+    min-height: 120px;
+  }
+  .result-placeholder {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--text-soft);
+    font-size: 14px;
+  }
+  .result-placeholder span { display: block; font-size: 36px; margin-bottom: 8px; }
+
+  /* streaming text */
+  #result-text {
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+  #result-text h3 {
+    font-size: 15px;
+    color: var(--green);
+    margin: 16px 0 6px;
+    font-weight: 700;
+  }
+  #result-text strong { color: var(--text); }
+
+  /* loading dots */
+  .loading-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 20px 0;
+  }
+  .loading-dots span {
+    width: 8px; height: 8px;
+    background: var(--green-light);
+    border-radius: 50%;
+    animation: bounce .8s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: .15s; }
+  .loading-dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce {
+    0%,80%,100% { transform: scale(.8); opacity:.5; }
+    40% { transform: scale(1.2); opacity:1; }
+  }
+
+  /* info badge */
+  .info-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green-pale);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 99px;
+    margin-bottom: 16px;
+  }
+
+  /* summary row */
+  .summary-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .summary-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    font-size: 12px;
+    padding: 5px 12px;
+    color: var(--text-soft);
+  }
+  .summary-tag strong { color: var(--text); }
+
+  /* optional section toggle */
+  .optional-label {
+    font-size: 11px;
+    color: var(--text-soft);
+    background: var(--surface2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+
+  /* mobile */
+  @media (max-width: 400px) {
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-emoji">🥗</span>
+  <h1>냉장고 파먹기<br>AI 플래너</h1>
+  <p>남은 재료로 최적의 레시피 & 주간 식단을 추천해드려요</p>
+</header>
+
+<!-- Step Indicator -->
+<nav class="steps">
+  <div class="step-item active" id="step-tab-1">
+    <span class="step-dot">🧊</span>재료 입력
+  </div>
+  <div class="step-item" id="step-tab-2">
+    <span class="step-dot">💪</span>신체 정보
+  </div>
+  <div class="step-item" id="step-tab-3">
+    <span class="step-dot">🍳</span>스타일
+  </div>
+  <div class="step-item" id="step-tab-4">
+    <span class="step-dot">✨</span>결과
+  </div>
+</nav>
+
+<!-- STEP 1: 재료 -->
+<section class="section active" id="step-1">
+  <div class="card">
+    <div class="card-title">🧊 냉장고 재료</div>
+    <div class="field">
+      <label>재료 목록 (이름과 대략적인 양)</label>
+      <textarea id="ingredients" placeholder="예: 닭가슴살 300g, 달걀 4개, 두부 1모, 브로콜리 반 개, 당근 1개, 파 조금"></textarea>
+    </div>
+    <div class="field">
+      <label>기본 양념류</label>
+      <div class="chips" id="seasonings-chips">
+        <button class="chip selected" data-val="간장">간장</button>
+        <button class="chip selected" data-val="소금">소금</button>
+        <button class="chip selected" data-val="설탕">설탕</button>
+        <button class="chip selected" data-val="식용유">식용유</button>
+        <button class="chip selected" data-val="고추장">고추장</button>
+        <button class="chip" data-val="된장">된장</button>
+        <button class="chip" data-val="굴소스">굴소스</button>
+        <button class="chip" data-val="참기름">참기름</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🚫 알레르기 / 기피 식품</div>
+    <div class="field">
+      <input type="text" id="allergy" placeholder="예: 견과류, 유제품 (없으면 비워두세요)" />
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2: 신체 정보 -->
+<section class="section" id="step-2">
+  <div class="info-badge">💡 선택사항 — 헬스 식단을 원하실 때 입력하세요</div>
+  <div class="card">
+    <div class="card-title">💪 신체 & 목표 <span class="optional-label">선택</span></div>
+    <div class="row">
+      <div class="field">
+        <label>체중 (kg)</label>
+        <input type="number" id="weight" placeholder="70" min="30" max="200" />
+      </div>
+      <div class="field">
+        <label>목표</label>
+        <select id="goal">
+          <option value="">선택</option>
+          <option value="증량">증량</option>
+          <option value="유지">유지</option>
+          <option value="감량">감량</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>활동량</label>
+      <div class="chips" id="activity-chips">
+        <button class="chip" data-val="비활동적">비활동적</button>
+        <button class="chip" data-val="보통">보통 (주 3회 이하)</button>
+        <button class="chip" data-val="활발">활발 (주 4회↑)</button>
+        <button class="chip" data-val="매우활발">매우 활발 (매일 고강도)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 3: 레시피 스타일 -->
+<section class="section" id="step-3">
+  <div class="card">
+    <div class="card-title">🍳 요리 스타일</div>
+    <div class="field">
+      <label>선호 음식</label>
+      <div class="chips" id="cuisine-chips">
+        <button class="chip" data-val="한식">🇰🇷 한식</button>
+        <button class="chip" data-val="양식">🍝 양식</button>
+        <button class="chip" data-val="일식">🍱 일식</button>
+        <button class="chip" data-val="중식">🥢 중식</button>
+        <button class="chip selected" data-val="자유">🌍 자유 (골고루)</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>조리 난이도</label>
+      <div class="chips" id="difficulty-chips">
+        <button class="chip selected" data-val="쉬움">⚡ 쉬움 (15분)</button>
+        <button class="chip" data-val="보통">🔥 보통 (30분)</button>
+        <button class="chip" data-val="도전적">👨‍🍳 도전적 (30분↑)</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>식사 인원</label>
+      <div class="chips" id="people-chips">
+        <button class="chip selected" data-val="1인">👤 1인</button>
+        <button class="chip" data-val="2인">👫 2인</button>
+        <button class="chip" data-val="가족">👨‍👩‍👧 가족 (3인↑)</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📅 원하는 결과물</div>
+    <div class="chips" id="output-chips">
+      <button class="chip selected" data-val="레시피">📋 레시피 추천</button>
+      <button class="chip" data-val="주간식단">📅 주간 식단 플랜</button>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 4: 결과 -->
+<section class="section" id="step-4">
+  <div id="summary-row" class="summary-row" style="display:none"></div>
+  <div id="result-area">
+    <div class="result-placeholder" id="result-placeholder">
+      <span>✨</span>
+      레시피를 생성하면 여기에 결과가 나타나요
+    </div>
+    <div id="result-text"></div>
+  </div>
+  <button class="btn btn-secondary" onclick="restartPlanner()" style="margin-bottom:8px">🔄 처음부터 다시</button>
+</section>
+
+<!-- Bottom Nav -->
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="btn btn-secondary" id="btn-back" onclick="prevStep()" style="display:none;flex:0 0 80px">← 이전</button>
+    <button class="btn btn-primary" id="btn-next" onclick="nextStep()">재료 입력 완료 →</button>
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+  const TOTAL_STEPS = 4;
+
+  const stepLabels = ['재료 입력 완료 →', '다음: 스타일 설정 →', '🥗 레시피 추천받기!', ''];
+
+  function updateUI() {
+    document.querySelectorAll('.section').forEach((s, i) => {
+      s.classList.toggle('active', i + 1 === currentStep);
+    });
+    document.querySelectorAll('.step-item').forEach((t, i) => {
+      t.classList.toggle('active', i + 1 === currentStep);
+      t.classList.toggle('done', i + 1 < currentStep);
+    });
+    const btnNext = document.getElementById('btn-next');
+    const btnBack = document.getElementById('btn-back');
+    btnBack.style.display = currentStep > 1 && currentStep < 4 ? 'block' : 'none';
+    if (currentStep < 4) {
+      btnNext.style.display = 'block';
+      btnNext.textContent = stepLabels[currentStep - 1];
+    } else {
+      btnNext.style.display = 'none';
+    }
+  }
+
+  function nextStep() {
+    if (currentStep === 1) {
+      const ing = document.getElementById('ingredients').value.trim();
+      if (!ing) { alert('재료를 입력해주세요!'); return; }
+    }
+    if (currentStep === 3) {
+      currentStep = 4;
+      updateUI();
+      generateRecipe();
+      return;
+    }
+    if (currentStep < TOTAL_STEPS) {
+      currentStep++;
+      updateUI();
+    }
+  }
+
+  function prevStep() {
+    if (currentStep > 1) { currentStep--; updateUI(); }
+  }
+
+  // Chip toggles (single select groups)
+  function setupSingleChips(groupId) {
+    document.getElementById(groupId).querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.getElementById(groupId).querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+      });
+    });
+  }
+  function setupMultiChips(groupId) {
+    document.getElementById(groupId).querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('selected'));
+    });
+  }
+
+  setupMultiChips('seasonings-chips');
+  setupSingleChips('activity-chips');
+  setupSingleChips('cuisine-chips');
+  setupSingleChips('difficulty-chips');
+  setupSingleChips('people-chips');
+  setupMultiChips('output-chips');
+
+  function getSelected(groupId) {
+    return [...document.getElementById(groupId).querySelectorAll('.chip.selected')].map(c => c.dataset.val);
+  }
+
+  function buildPrompt() {
+    const ingredients = document.getElementById('ingredients').value.trim();
+    const allergy = document.getElementById('allergy').value.trim();
+    const seasonings = getSelected('seasonings-chips');
+    const weight = document.getElementById('weight').value;
+    const goal = document.getElementById('goal').value;
+    const activity = getSelected('activity-chips')[0] || '';
+    const cuisine = getSelected('cuisine-chips')[0] || '자유';
+    const difficulty = getSelected('difficulty-chips')[0] || '쉬움';
+    const people = getSelected('people-chips')[0] || '1인';
+    const outputs = getSelected('output-chips');
+
+    let proteinInfo = '';
+    if (weight && goal) {
+      const multiplier = goal === '증량' ? 2.0 : goal === '감량' ? 1.7 : 1.5;
+      const target = Math.round(weight * multiplier);
+      proteinInfo = `\n신체정보: 체중 ${weight}kg, 목표 ${goal}, 활동량 ${activity}, 일일 단백질 목표 ${target}g`;
+    }
+
+    const wantWeekly = outputs.includes('주간식단');
+
+    return `당신은 냉장고 재료를 활용한 레시피와 식단 전문가입니다. 친근하고 실용적인 톤으로 답변해주세요.
+
+## 입력 정보
+냉장고 재료: ${ingredients}
+기본 양념: ${seasonings.join(', ')}
+${allergy ? `알레르기/기피: ${allergy}` : ''}${proteinInfo}
+
+## 요청 조건
+- 선호 음식: ${cuisine}
+- 조리 난이도: ${difficulty} (${difficulty === '쉬움' ? '15분 이내' : difficulty === '보통' ? '30분 이내' : '30분 이상 가능'})
+- 식사 인원: ${people}
+
+## 출력 요청
+${wantWeekly ? '1. 레시피 3~5개 추천\n2. 7일 주간 식단 플랜 (아침/점심/저녁)' : '레시피 3~5개 추천'}
+
+각 레시피마다 다음 형식으로 작성:
+📋 **레시피명** (예상 조리 시간)
+🥩 단백질 함량: Xg
+🧂 재료: 냉장고 보유 재료는 ✅, 추가 구매 재료는 🛒 표시
+👨‍🍳 조리 순서 (3~5단계)
+💡 팁
+
+${wantWeekly ? `
+주간 식단은 다음 형식:
+📅 주간 식단 플랜
+| 요일 | 아침 | 점심 | 저녁 | 단백질 합계 |
+|------|------|------|------|------------|
+...
+🛒 이번 주 추가 구매 목록
+` : ''}
+마지막에 "이렇게 하면 이번 주 배달 음식 없이도 충분해요!" 같은 동기부여 멘트로 마무리해주세요.`;
+  }
+
+  async function generateRecipe() {
+    const placeholder = document.getElementById('result-placeholder');
+    const resultText = document.getElementById('result-text');
+    const summaryRow = document.getElementById('summary-row');
+
+    // Show summary tags
+    const ingredients = document.getElementById('ingredients').value.trim();
+    const cuisine = getSelected('cuisine-chips')[0] || '자유';
+    const difficulty = getSelected('difficulty-chips')[0] || '쉬움';
+    const people = getSelected('people-chips')[0] || '1인';
+    summaryRow.style.display = 'flex';
+    summaryRow.innerHTML = `
+      <span class="summary-tag">🧊 <strong>${ingredients.slice(0,20)}${ingredients.length > 20 ? '…' : ''}</strong></span>
+      <span class="summary-tag">🍽 <strong>${cuisine} · ${difficulty} · ${people}</strong></span>
+    `;
+
+    placeholder.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div><div style="color:var(--text-soft);font-size:13px;margin-top:8px">AI가 맞춤형 레시피와 식단을 고민 중입니다...<br>(주간 식단의 경우 최대 30초 정도 소요될 수 있습니다)</div>';
+    placeholder.style.display = 'block';
+    resultText.textContent = '';
+
+    try {
+      // 🚨 핵심 변경: 직접 호출을 빼고 Vercel 백엔드로 요청을 보냅니다.
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // buildPrompt()로 만든 텍스트를 ingredients 필드에 담아 보냅니다.
+        body: JSON.stringify({ ingredients: buildPrompt() }) 
+      });
+
+      if (!response.ok) throw new Error('서버 통신 오류: ' + response.status);
+
+      // JSON 데이터 파싱
+      const data = await response.json();
+      
+      // 결과 출력
+      placeholder.style.display = 'none';
+      resultText.textContent = data.diet_plan;
+
+    } catch (err) {
+      placeholder.innerHTML = `<div style="color:#E76F51;text-align:center;padding:20px">
+        <div style="font-size:32px;margin-bottom:8px">⚠️</div>
+        <strong>오류가 발생했어요</strong><br>
+        <span style="font-size:13px;color:var(--text-soft)">${err.message}</span>
+      </div>`;
+    }
+  }
+
+  function restartPlanner() {
+    currentStep = 1;
+    document.getElementById('ingredients').value = '';
+    document.getElementById('allergy').value = '';
+    document.getElementById('weight').value = '';
+    document.getElementById('goal').value = '';
+    document.getElementById('result-text').textContent = '';
+    document.getElementById('result-placeholder').innerHTML = '<span>✨</span>레시피를 생성하면 여기에 결과가 나타나요';
+    document.getElementById('result-placeholder').style.display = 'block';
+    document.getElementById('summary-row').style.display = 'none';
+    updateUI();
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
