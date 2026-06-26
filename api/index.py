@@ -26,7 +26,7 @@ def generate_diet(data: FridgeData):
     아침 식단이 포함될 경우, 매일 아침 섭취하는 10억 CFU 유산균의 장내 생존율과 효능을 극대화할 수 있도록 식전/식후 섭취 가이드라인도 팁으로 명시해 주세요."""
 
     response = client.messages.create(
-        model="claude-3-5-sonnet-20240620",
+        model="claude-sonnet-4-6",
         max_tokens=2500,
         system=system_prompt,
         messages=[
